@@ -92,10 +92,10 @@ YEAR(str_to_date(Published,'%d-%m-%Y')) as published_year,
 MONTHNAME(STR_TO_DATE(Published,'%d-%m-%Y')) AS Published_Month
 From healthcare_cybersecurity_10k
 where 
-Severity is not null AND 
-Severity <> '' AND
-CVSS_Score is not NULL and 
-CVSS_Score <> ''; 
+Severity is not null AND
+Severity not in ('', 'N/A') AND
+CVSS_Score is not NULL and
+CVSS_Score not in ('', 'N/A');
 
 SELECT *
 FROM vulnerability_cleaned

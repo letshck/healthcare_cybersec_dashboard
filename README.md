@@ -1,75 +1,60 @@
 # Healthcare Cybersecurity Vulnerability Analysis
 
+A MySQL and Power BI project that analyzes 1,514 healthcare-related CVE (Common Vulnerabilities and Exposures) records to show which security weaknesses are most common and most severe.
+
 ## Business problem
-Healthcare organizations run a large and often outdated mix of connected
-medical devices and systems (imaging equipment, patient monitors, hospital
-software), making vulnerability management a critical but resource-limited
-task. Security teams need to know which vulnerabilities matter most —
-by severity, by how they're exploited, and by which products/technologies
-are most frequently affected — to prioritize patching under limited time
-and staff. This project analyzes a 10,000-record healthcare-sector CVE
-(Common Vulnerabilities and Exposures) dataset to answer exactly that.
+Healthcare organizations run many connected medical devices and systems, and security teams have limited time to patch them. This project helps answer three questions: how severe are the known vulnerabilities, how are they exploited, and which weaknesses appear most often?
 
-## Data source
-Healthcare-sector CVE dataset (`healthcare_cybersecurity_10k`), containing
-fields: CVE_ID, Keyword, Published/Last Modified dates, Status, Description,
-Severity, CVSS_Score, Attack_Vector, Weakness (CWE), and Reference.
-[Add exact source — e.g. NVD/CVE feed, Kaggle dataset name, or wherever the
-raw data originally came from]
+## Data
+`healthcare_cybersecurity_10k_utf8.csv` holds 1,514 unique CVE records, found using 20 healthcare keywords such as "hospital", "patient", "OpenEMR" and "DICOM". (The "10k" in the file name is not the row count.)
 
-## Project structure
-```
-healthcare_cybersecurity_10k       -- raw table, loaded into MySQL
-vulnerability_cleaned (SQL view)    -- cleaned, analysis-ready view
-Power BI dashboard                   -- 9 visuals + 5 slicers (see below)
-```
+Fields: CVE ID, keyword, published and last modified dates, status, description, severity, CVSS score, attack vector, weakness (CWE) and reference.
 
-## Tools & methods
-- **SQL (MySQL Workbench)** — built a `vulnerability_cleaned` view that:
-  - Trimmed whitespace across text fields (`TRIM`)
-  - Parsed inconsistent date strings into proper `DATE` types (`STR_TO_DATE`)
-  - Cast `CVSS_Score` from text to a numeric `DECIMAL(4,1)` for aggregation
-  - Extracted `published_year` and `Published_Month` for trend analysis
-  - Filtered out records with null/blank `Severity` or `CVSS_Score` to
-    ensure downstream analysis only uses complete, valid records
-- **Power BI** — built a 9-visual dashboard:
-  1. KPI card — Total Vulnerabilities
-  2. Donut chart — Severity breakdown (Critical/High/Medium/Low)
-  3. Bar chart — Attack Vector distribution (Network/Local/Physical/Adjacent)
-  4. Line chart — Vulnerabilities published per year (trend over time)
-  5. Horizontal bar chart — Top 10 affected Keywords/technologies
-  6. Horizontal bar chart — Top 10 Weaknesses (CWE categories)
-  7. Table — Highest-CVSS (most dangerous) CVEs, sorted descending
-  8. Column chart — Average CVSS score by Severity level
-  9. Pie chart — Current Status of vulnerabilities (Modified/Deferred/Rejected)
-  - 5 slicers for interactive filtering: Severity, Published Year, Attack
-    Vector, Status, Keyword
+## Files
+| File | What it is |
+|---|---|
+| `healthcare_cybersecurity_10k_utf8.csv` | Raw data |
+| `healthcare_cleaned_sql.sql` | Data quality checks, cleaned view and summary queries |
+| `healthcare_cleaned_dashboard.pbix` | Power BI dashboard |
+
+## Data cleaning in MySQL
+- Checked for missing values, duplicate CVE IDs, invalid dates and scores outside 0 to 10
+- Built the `vulnerability_cleaned` view, which trims text, converts text dates to `DATE` and converts CVSS scores to numbers
+- Left out 18 records with no severity or score (stored as `N/A`), leaving **1,496 records** for analysis
+
+## Power BI dashboard
+- Card: total vulnerabilities
+- Donut chart: severity
+- Bar charts: attack vector and keyword
+- Line chart: vulnerabilities by year published
+- Pie chart: current status
+- Table: CVE details with CVSS score
+- Slicer: severity, year, attack vector, status and keyword
 
 ## Key findings
-- Total valid vulnerability records analyzed: **[X]**
-- Severity breakdown: Critical **[%]**, High **[%]**, Medium **[%]**,
-  Low **[%]**
-- Most common attack vector: **[e.g. Network]** at **[%]** of records
-- Vulnerabilities published per year: **[increasing/decreasing/flat]** trend,
-  from **[X in earliest year]** to **[Y in latest year]**
-- Most frequently affected keyword/technology: **[e.g. specific vendor or
-  product]**
-- Most common weakness (CWE) category: **[e.g. Buffer Overflow / Improper
-  Input Validation]**
-- Highest-severity CVE identified: **[CVE ID]** with a CVSS score of **[X]**
-- Average CVSS score by severity: Critical **[X]**, High **[X]**,
-  Medium **[X]**, Low **[X]**
+Based on the 1,496 scored records:
 
-## Business impact
-This dashboard gives a healthcare security team a single view to prioritize
-patching effort — surfacing which attack vectors and weakness categories
-recur most often (guiding secure coding and infrastructure hardening
-priorities), which specific technologies/products are most exposed
-(informing vendor risk conversations), and which individual CVEs demand
-immediate remediation based on CVSS severity.
+| Severity | Records | Share | Average CVSS score |
+|---|---|---|---|
+| Critical | 151 | 10.1% | 9.75 |
+| High | 492 | 32.9% | 7.94 |
+| Medium | 719 | 48.1% | 5.60 |
+| Low | 134 | 9.0% | 2.99 |
 
-## Techniques demonstrated
-SQL view creation, data type casting and date parsing, text cleaning
-(`TRIM`), filtering for data quality, Power BI DAX measures (`COUNTROWS`,
-`AVERAGE`), Top N filtering, multi-visual interactive dashboard design with
-cross-filtering slicers.
+- **Severity:** 43% of records are High or Critical. The average CVSS score is 6.56.
+- **Attack vector:** 85.4% can be exploited over a network.
+- **Weaknesses:** SQL injection (CWE-89) is the most common, with 304 records (20.3%), followed by cross-site scripting (CWE-79) with 245 (16.4%).
+- **Trend:** the yearly count rose from 58 in 2020 to 268 in 2025. The data ends on 20 April 2026, with 159 records already that year.
+- **Highest score:** 45 records have the maximum CVSS score of 10.0.
+
+## What this means for a security team
+- Start with network-facing systems, as most of these vulnerabilities can be exploited remotely.
+- Check web applications for SQL injection and cross-site scripting, which make up over a third of the records.
+- Use severity and CVSS score together to decide what to patch first.
+
+## Limitations
+- Records were matched by keyword, so some may not be about healthcare systems.
+- A CVSS score measures severity, not whether a vulnerability is being actively exploited.
+
+## Tools
+MySQL (views, date and type conversion, aggregation) and Power BI (DAX, slicers)
